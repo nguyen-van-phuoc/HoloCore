@@ -1,7 +1,11 @@
-# Ollama
+import os
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+# Ollama
 # Main chat / tool decision model
-OLLAMA_MODEL = "qwen3:4b-instruct"
+OLLAMA_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
 OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 TOOLS = None
 
@@ -26,7 +30,7 @@ REPEAT_PENALTY = 1.2
 REPEAT_LAST_N = 128
 
 # TTS
-IS_VIETNAMESE = True
+IS_VIETNAMESE = False
 SOVITS_URL = "http://127.0.0.1:9880/tts"
 
 # STT

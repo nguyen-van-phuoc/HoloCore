@@ -1,44 +1,29 @@
-__pycache__/
-*.py[cod]
-*.pyo
+# Python cache
+**/__pycache__/
+**/*.py[cod]
 
-.venv/
-venv/
+# Logs
+*.log
 
-.cache/
-.cache_huggingface/
-huggingface_cache/
-*.cache
-
-*.safetensors
-*.bin
-*.pt
-*.pth
+# AI models
+*.tflite
 *.onnx
-*.ckpt
+*.safetensors
 *.gguf
 
-logs/
-tmp/
-temp/
+# Memory runtime
+memory/long/
+memory/rag/
+memory/*.json
+memory/*.index
 
-Thumbs.db
-Desktop.ini
+# Personal face images
+vision/known_faces/
 
-*.egg-info/
-dist/
-build/
+# Stockfish binary
+games/chess/stockfish/*.exe
 
-
-tts/GPT-SoVITS/GPT-SoVITS/pretrained_models/*
-!tts/GPT-SoVITS/GPT_SoVITS/pretrained_models/.gitkeep
-
-!/audio/*.mp3
-
-memory/long/*
-!memory/long/.gitkeep
-
-memory/rag/*
-!memory/rag/.gitkeep
-
-games/chess/stockfish/stockfish-windows-x86-64-avx2.exe
+# Image
+!images/*.png
+#Audio
+!audio/*.mp3

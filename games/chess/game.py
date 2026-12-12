@@ -293,7 +293,7 @@ class MainWindow(QWidget):
 
     def add_move_history(self, uci: str, llm: bool):
         """Appends move label to visual move history flow layout."""
-        label = QLabel(uci)
+        label = QLabel(uci.upper())
         if llm:
             label.setStyleSheet("""
                 QLabel {
@@ -353,7 +353,7 @@ class MainWindow(QWidget):
 
         # Render each candidate move score
         for ev in eval_ls:
-            move_uci = ev.move_uci
+            move_uci = ev.move_uci.upper()
             score_cp = int(ev.score_cp)
 
             if score_cp > 0:

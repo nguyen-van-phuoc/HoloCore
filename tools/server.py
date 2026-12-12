@@ -1,9 +1,17 @@
+import os
 import sys
+import warnings
+
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+os.environ["DEEPFACE_LOG_LEVEL"] = "50"
+warnings.filterwarnings("ignore")
+
 import logging
+logging.getLogger("tools").setLevel(logging.WARNING)
 from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 from tools.assistant_tools import AssistantTools
-logging.getLogger("tools").setLevel(logging.WARNING)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
