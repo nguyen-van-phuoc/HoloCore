@@ -485,25 +485,216 @@ Tool calls are handled through the MCP layer, which executes the requested tool 
 
 ---
 
-## 👁️ Vision
+## 👁️ Vision System
 
-HoloCore supports local vision models through Ollama.
+HoloCore provides two independent vision pipelines for real-time visual perception and on-demand image analysis.
 
-The vision model is configured independently from the main chat model:
+### 1. Real-time Visual Perception
+
+The real-time perception system processes webcam frames continuously to detect and track people, recognize familiar users, and estimate facial emotions.
+
+**Technologies:**
+
+| Component | Technology | Responsibility |
+|---|---|---|
+| Face Detection | MediaPipe BlazeFace | Detects faces in camera frames |
+| Emotion Recognition | DeepFace | Estimates facial emotions |
+| Face Recognition | DeepFace (FaceNet) | Identifies previously registered users |
+| Camera Processing | OpenCV | Captures and processes webcam frames |
+| Thread Management | Python Threading | Runs perception independently from the main pipeline |
+
+**Features:**
+
+- Real-time face detection and tracking.
+- Facial emotion estimation with confidence scores.
+- Face recognition using a local image database.
+- Face position tracking for Live2D avatar interaction.
+- Temporal smoothing to reduce unstable detection results.
+- Automatic user appearance and disappearance detection.
+- Event-driven LLM reactions.
+
+**Architecture:**
+
+```text
+             Webcam
+                │
+                ▼
+           VisionRunner
+                │
+                ▼
+         VisualPerception
+                │
+        ┌───────┴────────┐
+        │                │
+        ▼                ▼
+   MediaPipe          Face Tracking
+   Face Detection     & Position
+        │                │
+        ▼                │
+   Face Cropping         │
+        │                │
+        ├────────────────┘
+        │
+        ▼
+   Analysis Worker
+        │
+   ┌────┴───────────┐
+   │                │
+   ▼                ▼
+DeepFace         FaceNet
+Emotion          Identity
+Recognition      Recognition
+   │                │
+   └───────┬────────┘
+           │
+           ▼
+      VisualState
+           │
+     ┌─────┴──────────┐
+     │                │
+     ▼                ▼
+   Live2D          Vision Events
+  Tracking             │
+                       ▼
+                    Pipeline
+                       │
+                       ▼
+                  Local LLM
+                       │
+                       ▼
+                      TTS
+```
+
+**Vision Events:**
+
+The perception system can trigger the following events:
+
+| Event | Description |
+|---|---|
+| `user_entered` | A recognized user enters the camera frame |
+| `stranger_entered` | An unfamiliar person appears |
+| `user_identified` | A previously unknown person is identified |
+| `emotion_alert` | A non-neutral facial expression persists for a configured duration |
+| `user_left` | A recognized user remains absent for at least 30 seconds |
+
+Event processing is asynchronous and integrated into the main pipeline. Camera-triggered responses skip MCP tool routing to reduce unnecessary processing.
+
+**Face Database:**
+
+Known faces are stored locally in:
+
+```text
+vision/
+└── known_faces/
+    ├── user1.jpg
+    ├── user1_2.jpg
+    ├── user2.jpg
+    └── user2_2.jpg
+```
+
+The filename prefix before the first underscore is used as the person's identity.
+
+Multiple images can be registered for the same person to improve recognition consistency.
+
+The identity embeddings are cached to reduce repeated model inference.
+
+### 2. On-demand Image Analysis
+
+HoloCore also supports image analysis through a separate local vision model running with Ollama.
+
+Unlike real-time perception, this subsystem captures an image only when an analysis request is received.
+
+**Supported sources:**
+
+- **Camera:** Captures a frame from the webcam.
+- **Monitor:** Captures all connected screens.
+
+**Processing Pipeline:**
+
+```text
+       Analysis Request
+              │
+              ▼
+        ImageAnalyzer
+              │
+       ┌──────┴──────┐
+       │             │
+       ▼             ▼
+     Camera       Monitor
+       │             │
+       ▼             ▼
+    OpenCV       ImageGrab
+       │             │
+       └──────┬──────┘
+              │
+              ▼
+          PIL Image
+              │
+              ▼
+         PNG Encoding
+              │
+              ▼
+         Ollama Vision
+              │
+              ▼
+         Analysis Result
+```
+
+**Capabilities:**
+
+- Optical Character Recognition (OCR).
+- Reading visible text on the screen.
+- Understanding screen content.
+- Answering questions about captured images.
+- Describing relevant visual information.
+
+The analyzer uses a dedicated system prompt that instructs the model to rely exclusively on the supplied image, avoid guessing obscured information, and return `Unknown` when the requested answer is not visible.
+
+### 3. Configuration
+
+The vision model is configured independently from the main conversation model in `core/config.py`.
 
 ```python
+# Main chat model
+OLLAMA_MODEL = "qwen3:4b-instruct"
+
+# Vision model for on-demand image analysis
 VISION_MODEL = "qwen3-vl:2b-instruct"
 ```
 
-Vision functionality can be used for:
+The real-time perception pipeline uses MediaPipe and DeepFace rather than the Ollama vision model.
 
-* Image analysis
-* Camera analysis
-* Visual tool interactions
+The MediaPipe BlazeFace model is downloaded automatically when it is missing:
 
-The vision model does not need to be the same model used for normal conversation.
+```text
+blaze_face_short_range.tflite
+```
 
----
+### 4. Camera Lifecycle
+
+The camera is not opened automatically when HoloCore starts.
+
+`VisionRunner` initializes `VisualPerception` lazily when the user enables the camera through the application interface.
+
+- **Start:** Creates a new perception instance and opens the camera.
+- **Running:** Processes frames in a dedicated thread at a target of 30 FPS.
+- **Stop:** Stops processing, releases camera resources, and clears cached frames.
+- **Restart:** Creates a fresh perception instance to avoid carrying stale tracking state.
+
+This design prevents unnecessary camera initialization and allows camera resources to be released when vision functionality is disabled.
+
+### 5. Project Structure
+
+```text
+vision/
+├── vision_runner.py       # Camera lifecycle and processing thread
+├── visual_perception.py   # Face detection, tracking and recognition
+├── vision_analyzer.py     # On-demand image and screen analysis
+├── vision_debug.py        # Development camera debug window
+└── known_faces/           # Local face recognition database
+```
+
+The vision subsystem is designed to operate independently from the main conversation pipeline while providing visual context, user tracking, and event-driven interactions with the Live2D assistant.
 
 ## 🎙️ Speech Recognition
 
